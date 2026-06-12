@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>18.06 Linear Algebra — Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --paper: #efeae0;
+      --card: #fbf9f4;
+      --ink: #1b2a46;
+      --ink2: #4a5772;
+      --muted: #8a8676;
+      --line: #ddd5c6;
+      --line2: #cfc6b4;
+      --accent: #b54e2a;
+      --accent-soft: #f4e6dd;
+      --check: #1b2a46;
+      --ok: #2f6b4f;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 28px 28px;
+      background-position: -1px -1px;
+      color: var(--ink);
+      font-family: "Hanken Grotesk", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 16px 80px;
+    }
+
+    /* ---- Header ---- */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      margin: 0 -16px 22px;
+      padding: 18px 16px 14px;
+      background: rgba(239, 234, 224, 0.86);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line2);
+    }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      font-family: "Fraunces", serif;
+      font-weight: 600;
+      font-size: clamp(26px, 6vw, 38px);
+      line-height: 1.02;
+      margin: 0 0 2px;
+      letter-spacing: -0.01em;
+    }
+
+    .sub {
+      color: var(--ink2);
+      font-size: 14px;
+      margin: 0 0 14px;
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+
+    .links a {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 500;
+      text-decoration: none;
+      color: var(--ink);
+      border: 1px solid var(--line2);
+      border-radius: 999px;
+      padding: 5px 11px;
+      background: var(--card);
+      transition: .15s;
+    }
+
+    .links a:hover {
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .links a.pl {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .barwrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .track {
+      flex: 1;
+      height: 9px;
+      background: #e2dccd;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--line2);
+    }
+
+    .fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--ink), #37466a);
+      border-radius: 999px;
+      transition: width .35s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .pct {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 118px;
+      text-align: right;
+    }
+
+    .pct b {
+      color: var(--accent);
+    }
+
+    .done-msg {
+      margin-top: 10px;
+      font-size: 13.5px;
+      color: var(--ok);
+      font-weight: 600;
+      display: none;
+    }
+
+    .done-msg.show {
+      display: block;
+    }
+
+    /* ---- Units ---- */
+    details.unit {
+      background: var(--card);
+      border: 1px solid var(--line2);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      overflow: hidden;
+      box-shadow: 0 1px 0 rgba(27, 42, 70, 0.03), 0 8px 24px -18px rgba(27, 42, 70, 0.25);
+    }
+
+    summary {
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
+      padding: 15px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .chev {
+      transition: transform .2s;
+      color: var(--muted);
+      flex: 0 0 auto;
+      font-size: 12px;
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    details[open] .chev {
+      transform: rotate(90deg);
+    }
+
+    .utitle {
+      font-family: "Fraunces", serif;
+      font-weight: 500;
+      font-size: 18px;
+      flex: 1;
+      line-height: 1.15;
+    }
+
+    .ucount {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      color: var(--ink2);
+      background: #efeadd;
+      border: 1px solid var(--line2);
+      border-radius: 999px;
+      padding: 3px 9px;
+      flex: 0 0 auto;
+    }
+
+    .ucount.full {
+      color: #fff;
+      background: var(--ok);
+      border-color: var(--ok);
+    }
+
+    .ubody {
+      padding: 0 12px 12px;
+    }
+
+    /* ---- Session ---- */
+    .session {
+      padding: 12px 4px 6px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .session:first-child {
+      border-top: none;
+    }
+
+    .shead {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 0 0 8px;
+      padding: 0 6px;
+    }
+
+    .code {
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--accent);
+      flex: 0 0 auto;
+      padding-top: 1px;
+    }
+
+    .stitle {
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    /* ---- Item row ---- */
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 9px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background .12s;
+      min-height: 42px;
+    }
+
+    .item:hover {
+      background: #f2ecdf;
+    }
+
+    .item:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: -2px;
+    }
+
+    .box {
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 2px solid var(--line2);
+      background: #fff;
+      position: relative;
+      transition: .14s;
+    }
+
+    .item:hover .box {
+      border-color: var(--ink2);
+    }
+
+    .box::after {
+      content: "";
+      position: absolute;
+      left: 5.5px;
+      top: 1.5px;
+      width: 5px;
+      height: 10px;
+      border: solid #fff;
+      border-width: 0 2.4px 2.4px 0;
+      transform: rotate(45deg) scale(0);
+      transition: transform .15s cubic-bezier(.3, 1.5, .6, 1);
+    }
+
+    .item.done .box {
+      background: var(--check);
+      border-color: var(--check);
+    }
+
+    .item.done .box::after {
+      transform: rotate(45deg) scale(1);
+    }
+
+    .lbl {
+      flex: 1;
+      font-size: 14px;
+      color: var(--ink);
+      transition: .14s;
+    }
+
+    .item.done .lbl {
+      color: var(--muted);
+      text-decoration: line-through;
+      text-decoration-color: var(--line2);
+    }
+
+    a.lbl-link {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    a.lbl-link:hover {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      text-decoration-color: var(--accent);
+    }
+
+    .item.done a.lbl-link:hover {
+      color: var(--muted);
+      text-decoration-color: var(--line2);
+    }
+
+    .opens {
+      display: flex;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .open-link {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      font-weight: 500;
+      text-decoration: none;
+      color: var(--ink2);
+      border: 1px solid var(--line2);
+      border-radius: 6px;
+      padding: 3px 7px;
+      background: #fff;
+      transition: .13s;
+      white-space: nowrap;
+    }
+
+    .open-link:hover {
+      color: #fff;
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    /* ---- Exam ---- */
+    .exam {
+      border-top: 1px solid var(--line);
+      margin-top: 4px;
+      background: var(--accent-soft);
+      border-radius: 10px;
+      padding: 6px 6px 8px;
+    }
+
+    .exam .shead {
+      padding-top: 8px;
+    }
+
+    .exam .code {
+      color: var(--accent);
+    }
+
+    .exam .stitle {
+      font-family: "Fraunces", serif;
+      font-weight: 500;
+    }
+
+    .exam .item:hover {
+      background: #f0ddd1;
+    }
+
+    .exam .box {
+      border-color: #dcae9b;
+    }
+
+    .exam .item.done .box {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .exam .open-link:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* ---- Footer controls ---- */
+    .foot {
+      margin-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      max-width: 60%;
+    }
+
+    .reset {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink2);
+      background: transparent;
+      border: 1px solid var(--line2);
+      border-radius: 8px;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: .14s;
+    }
+
+    .reset:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .legend {
+      font-size: 12px;
+      color: var(--muted);
+      margin: -6px 2px 18px;
+      font-style: italic;
+    }
+
+    .sync {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .sync.synced {
+      color: var(--ok);
+    }
+
+    .sync.saving,
+    .sync.loading {
+      color: var(--ink2);
+    }
+
+    .sync.offline {
+      color: var(--accent);
+    }
+
+    .sync.local {
+      color: var(--muted);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">MIT 18.06SC · Gilbert Strang</div>
+      <h1>Linear Algebra</h1>
+      <p class="sub">Watch → recitation → problems. Tick as you go; progress syncs across your devices.</p>
+      <div class="links">
+        <a class="pl" href="https://www.youtube.com/playlist?list=PL221E2BBF13BECF6C" target="_blank" rel="noopener">▶
+          YouTube playlist (in order)</a>
+        <a href="https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/" target="_blank" rel="noopener">OCW
+          course page</a>
+      </div>
+      <div class="barwrap">
+        <div class="track">
+          <div class="fill" id="fill"></div>
+        </div>
+        <div class="pct"><span id="pdone">0</span>/<span id="ptot">0</span> · <b id="ppct">0%</b></div>
+      </div>
+      <div class="done-msg" id="donemsg">🎉 Whole course done. Go run a NIFTY covariance matrix through it.</div>
+    </header>
+
+    <p class="legend">Lecture/recitation ↗ open the video on OCW. "Do the full problem set ↗" opens that session's page,
+      which lists the textbook sections to work the problems from. Prefer the app? Use the playlist link above.</p>
+
+    <main id="course"></main>
+
+    <div class="foot">
+      <span class="note">Progress syncs across your devices automatically. <span id="sync"
+          class="sync loading">…</span></span>
+      <button class="reset" id="reset">Reset progress</button>
+    </div>
+  </div>
+
+  <script>
+    const BASE = "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/resources/";
+    const PAGES = "https://ocw.mit.edu/courses/18-06sc-linear-algebra-fall-2011/pages/";
+
+    // session = [code, title, lectureSlug, recitationSlug, pageSlug]
+    //   "" = not available. Codes ending in "R" are review sessions (labels change).
+    //   pageSlug -> the OCW session page (under PAGES + unit.pageBase), which lists
+    //   the textbook sections whose problem set you work through.
+    // unit.pageBase = the unit's slug under PAGES ("" for top-level finale pages).
+    // exam = [examId, name, examSlug, solutionsSlug]
+    const UNITS = [
+      {
+        title: "Unit I · Ax = b and the Four Subspaces",
+        pageBase: "ax-b-and-the-four-subspaces",
+        sessions: [
+          ["1.1", "The Geometry of Linear Equations", "the-geometry-of-linear-equations-1/", "geometry-of-linear-algebra-1/", "the-geometry-of-linear-equations"],
+          ["1.2", "An Overview of Key Ideas", "an-overview-of-linear-algebra-1/", "an-overview-of-key-ideas-1/", "an-overview-of-key-ideas"],
+          ["1.3", "Elimination with Matrices", "elimination-with-matrices-1/", "recitation-elimination-with-matrices-1/", "elimination-with-matrices"],
+          ["1.4", "Multiplication and Inverse Matrices", "multiplication-and-inverse-matrices-1/", "inverse-matrices-1/", "multiplication-and-inverse-matrices"],
+          ["1.5", "Factorization into A = LU", "factorization-into-a-lu-1/", "lu-decomposition-1/", "factorization-into-a-lu"],
+          ["1.6", "Transposes, Permutations, Vector Spaces", "transposes-permutations-vector-spaces-1/", "subspaces-of-three-dimensional-space-1/", "transposes-permutations-vector-spaces"],
+          ["1.7", "Column Space and Nullspace", "column-space-and-nullspace-1/", "vector-subspaces-1/", "column-space-and-nullspace"],
+          ["1.8", "Solving Ax = 0: Pivot Variables, Special Solutions", "solving-ax-0-pivot-variables-special-solutions-1/", "solving-ax-0-1/", "solving-ax-0-pivot-variables-special-solutions"],
+          ["1.9", "Solving Ax = b: Row Reduced Form R", "solving-ax-b-row-reduced-form-r-1/", "solving-ax-b-1/", "solving-ax-b-row-reduced-form-r"],
+          ["1.10", "Independence, Basis and Dimension", "independence-basis-and-dimension-1/", "basis-and-dimension-1/", "independence-basis-and-dimension"],
+          ["1.11", "The Four Fundamental Subspaces", "the-four-fundamental-subspaces-1/", "computing-the-four-fundamental-subspaces-1/", "the-four-fundamental-subspaces"],
+          ["1.12", "Matrix Spaces; Rank 1; Small World Graphs", "matrix-spaces-rank-1-small-world-graphs-1/", "matrix-spaces-1/", "matrix-spaces-rank-1-small-world-graphs"],
+          ["1.13", "Graphs, Networks, Incidence Matrices", "graphs-networks-incidence-matrices-1/", "graphs-and-networks-1/", "graphs-networks-incidence-matrices"],
+          ["1.R", "Exam 1 Review", "exam-1-review-1/", "exam-1-problem-solving-1/", "exam-1-review"]
+        ],
+        exam: ["EX1", "Exam 1", "mit18_06scf11_ex1/", "mit18_06scf11_ex1s/"]
+      },
+      {
+        title: "Unit II · Least Squares, Determinants & Eigenvalues",
+        pageBase: "least-squares-determinants-and-eigenvalues",
+        sessions: [
+          ["2.1", "Orthogonal Vectors and Subspaces", "orthogonal-vectors-and-subspaces-1/", "problem-solving-orthogonal-vectors-and-subspaces-1/", "orthogonal-vectors-and-subspaces"],
+          ["2.2", "Projections onto Subspaces", "lecture-15-projections-onto-subspaces-1/", "problem-solving-projection-onto-subspaces/", "projections-onto-subspaces"],
+          ["2.3", "Projection Matrices and Least Squares", "lecture-16-projection-matrices-and-least-squares-1/", "problem-solving-least-squares-approximation-1/", "projection-matrices-and-least-squares"],
+          ["2.4", "Orthogonal Matrices and Gram-Schmidt", "lecture-17-orthogonal-matrices-and-gram-schmidt-1/", "problem-solving-gram-schmidt-orthogonalization-1/", "orthogonal-matrices-and-gram-schmidt"],
+          ["2.5", "Properties of Determinants", "lecture-18-properties-of-determinants-1/", "problem-solving-properties-of-determinants-1/", "properties-of-determinants"],
+          ["2.6", "Determinant Formulas and Cofactors", "lecture-19-determinant-formulas-and-cofactors-1/", "problem-solving-determinants-1/", "determinant-formulas-and-cofactors"],
+          ["2.7", "Cramer's Rule, Inverse Matrix and Volume", "lecture-20-cramers-rule-inverse-matrix-and-volume-1/", "problem-solving-determinants-and-volume-1/", "cramers-rule-inverse-matrix-and-volume"],
+          ["2.8", "Eigenvalues and Eigenvectors", "lecture-21-eigenvalues-and-eigenvectors-1/", "problem-solving-eigenvalues-and-eigenvectors-1/", "eigenvalues-and-eigenvectors"],
+          ["2.9", "Diagonalization and Powers of A", "lecture-22-diagonalization-and-powers-of-a-1/", "problem-solving-powers-of-a-matrix-1/", "diagonalization-and-powers-of-a"],
+          ["2.10", "Differential Equations and exp(At)", "lecture-23-differential-equations-and-exp-at-1/", "problem-solving-determinants-and-volumedifferential-equations-and-exp-at-1/", "differential-equations-and-exp-at"],
+          ["2.11", "Markov Matrices; Fourier Series", "lecture-24-markov-matrices-fourier-series-1/", "problem-solving-markov-matrices-1/", "markov-matrices-fourier-series"],
+          ["2.R", "Exam 2 Review", "exam-2-review-1/", "exam-2-problem-solving-1/", "exam-2-review"]
+        ],
+        exam: ["EX2", "Exam 2", "mit18_06scf11_ex2/", "mit18_06scf11_ex2s/"]
+      },
+      {
+        title: "Unit III · Positive Definite Matrices & Applications",
+        pageBase: "positive-definite-matrices-and-applications",
+        sessions: [
+          ["3.1", "Symmetric Matrices and Positive Definiteness", "lecture-25-symmetric-matrices-and-positive-definiteness-1/", "problem-solving-symmetric-matrices-and-positive-definiteness-1/", "symmetric-matrices-and-positive-definiteness"],
+          ["3.2", "Complex Matrices; Fast Fourier Transform (FFT)", "lecture-26-complex-matrices-fast-fourier-transform-fft-1/", "problem-solving-complex-matrices-1/", "complex-matrices-fast-fourier-transform-fft"],
+          ["3.3", "Positive Definite Matrices and Minima", "lecture-27-positive-definite-matrices-and-minima-1/", "problem-solving-positive-definite-matrices-and-minima-1/", "positive-definite-matrices-and-minima"],
+          ["3.4", "Similar Matrices and Jordan Form", "lecture-28-similar-matrices-and-jordan-form-1/", "problem-solving-similar-matrices-1/", "similar-matrices-and-jordan-form"],
+          ["3.5", "Singular Value Decomposition (SVD)", "lecture-29-singular-value-decomposition-1/", "problem-solving-determinants-and-volumecomputing-the-singular-value-decomposition-1/", "singular-value-decomposition"],
+          ["3.6", "Linear Transformations and their Matrices", "lecture-30-linear-transformations-and-their-matrices-1/", "problem-solving-linear-transformations-1/", "linear-transformations-and-their-matrices"],
+          ["3.7", "Change of Basis; Image Compression", "lecture-31-change-of-basis-image-compression-1/", "problem-solving-change-of-basis-1/", "change-of-basis-image-compression"],
+          ["3.8", "Left and Right Inverses; Pseudoinverse", "lecture-33-left-and-right-inverses-pseudoinverse-1/", "problem-solving-pseudoinverses-1/", "left-and-right-inverses-pseudoinverse"],
+          ["3.R", "Exam 3 Review", "exam-3-review-1/", "exam-3-problem-solving-1/", "exam-3-review"]
+        ],
+        exam: ["EX3", "Exam 3", "mit18_06scf11_ex3/", "mit18_06scf11_ex3s/"]
+      },
+      {
+        title: "Finale · Review & Final Exam",
+        pageBase: "",
+        sessions: [
+          ["F.R", "Final Course Review", "final-course-review-1/", "final-exam-problem-solving-1/", "final-course-review"]
+        ],
+        exam: ["FINAL", "Final Exam", "mit18_06scf11_final_ex/", "mit18_06scf11_final_exs/"]
+      }
+    ];
+
+    /* ---------- Build DOM ---------- */
+    const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    function linkHTML(label, slug) { return `<a class="open-link" href="${BASE}${slug}" target="_blank" rel="noopener">${label} ↗</a>`; }
+    function itemHTML(id, label, links) {
+      return `<div class="item" data-id="${id}" role="checkbox" aria-checked="false" tabindex="0">
+      <span class="box"></span>
+      <span class="lbl">${label}</span>
+      <span class="opens">${links}</span>
+    </div>`;
+    }
+    /* problem-set row: the label links to that session's OCW page, which lists the
+       textbook sections whose problem set you work through. No solutions shown.
+       Still tickable (click the box / focus the row) for progress. */
+    function probItemHTML(id, pageURL) {
+      return `<div class="item" data-id="${id}" role="checkbox" aria-checked="false" tabindex="0">
+      <span class="box"></span>
+      <a class="lbl lbl-link" href="${pageURL}" target="_blank" rel="noopener" title="Opens the OCW session page, which lists the textbook sections to do the problem set from">Do the full problem set ↗</a>
+    </div>`;
+    }
+    function sessionHTML(s, pageBase) {
+      const [code, title, lec, rec, page] = s;
+      const review = code.endsWith("R");
+      const pageURL = PAGES + (pageBase ? pageBase + "/" : "") + page + "/";
+      let items = "";
+      if (lec) items += itemHTML(code + "L", review ? "Watch review lecture" : "Watch lecture", linkHTML("open", lec));
+      if (rec) items += itemHTML(code + "R", review ? "Watch problem-solving session" : "Watch recitation", linkHTML("open", rec));
+      if (page) items += probItemHTML(code + "P", pageURL);
+      return `<div class="session">
+      <div class="shead"><span class="code">${code}</span><span class="stitle">${esc(title)}</span></div>
+      ${items}
+    </div>`;
+    }
+    function examHTML(e) {
+      const [id, name, ex, sol] = e;
+      return `<div class="exam">
+      <div class="shead"><span class="code">✱</span><span class="stitle">${esc(name)}</span></div>
+      ${itemHTML(id, "Sit " + name + " timed, then self-grade", linkHTML("exam", ex) + linkHTML("solutions", sol))}
+    </div>`;
+    }
+
+    const course = document.getElementById('course');
+    course.innerHTML = UNITS.map((u, i) => {
+      const body = u.sessions.map(s => sessionHTML(s, u.pageBase)).join("") + examHTML(u.exam);
+      return `<details class="unit" open data-unit="${i}">
+      <summary><span class="chev">▶</span><span class="utitle">${esc(u.title)}</span><span class="ucount" data-uc="${i}">0/0</span></summary>
+      <div class="ubody">${body}</div>
+    </details>`;
+    }).join("");
+
+    /* ====================================================================
+       CROSS-DEVICE SYNC  —  edit the two lines just below
+       --------------------------------------------------------------------
+       1. Go to https://getpantry.cloud , type your email, and copy the
+          "Pantry ID" it shows (a long code that looks like
+          1a2b3c4d-5e6f-...). 
+       2. Paste it between the quotes in PANTRY_ID below. Leave BASKET alone
+          (or rename it — any name works, it's just a label).
+    
+       Until you paste an ID the tracker still works, but it only saves on
+       THIS device. Once the SAME id is in the file on every device, they
+       all share one set of ticks. The id is the only secret: anyone who
+       has it could read or overwrite this tracker's checkboxes — which is
+       fine for a personal study tracker.
+       ==================================================================== */
+    const PANTRY_ID = "d7fe7b9e-6d27-4edc-b4ad-8e7d1973be08";
+    const BASKET = "linear-algebra-tracker";
+
+    /* ---------- State + persistence ---------- */
+    const KEY = "tracker_progress_v1";   // local cache / offline copy
+    const DIRTY = KEY + "_dirty";          // marks local changes not yet in the cloud
+    let state = {};
+    let saveTimer = null;
+
+    const SYNC = PANTRY_ID && PANTRY_ID !== "PASTE_YOUR_PANTRY_ID_HERE";
+    const ENDPOINT = `https://getpantry.cloud/apiv1/pantry/${PANTRY_ID}/basket/${BASKET}`;
+
+    function localOK() {
+      try { window.localStorage.setItem("__p__", "1"); window.localStorage.removeItem("__p__"); return true; }
+      catch (e) { return false; }
+    }
+    const LOCAL = localOK();
+
+    function setStatus(kind) {
+      const el = document.getElementById('sync'); if (!el) return;
+      const msg = {
+        synced: "✓ synced across devices",
+        saving: "saving…",
+        offline: "offline — saved here, will sync later",
+        local: "local only — add a Pantry ID to sync",
+        loading: "loading…"
+      };
+      el.textContent = msg[kind] || "";
+      el.className = "sync " + kind;
+    }
+
+    /* ---- local cache (instant, works with no connection) ---- */
+    function readLocal() {
+      if (!LOCAL) return {};
+      try { const v = window.localStorage.getItem(KEY); return v ? (JSON.parse(v) || {}) : {}; }
+      catch (e) { return {}; }
+    }
+    function writeLocal() {
+      if (!LOCAL) return;
+      try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { }
+    }
+    function setDirty(on) {
+      if (!LOCAL) return;
+      try { on ? window.localStorage.setItem(DIRTY, "1") : window.localStorage.removeItem(DIRTY); } catch (e) { }
+    }
+    function isDirty() {
+      if (!LOCAL) return false;
+      try { return window.localStorage.getItem(DIRTY) === "1"; } catch (e) { return false; }
+    }
+
+    /* ---- cloud copy (Pantry) — this is what makes devices agree ---- */
+    function fetchTO(url, opts, ms) {
+      const c = new AbortController();
+      const t = setTimeout(() => c.abort(), ms || 8000);
+      return fetch(url, { ...opts, signal: c.signal }).finally(() => clearTimeout(t));
+    }
+    async function remoteGet() {            // -> state object, or null if missing/unreachable
+      try {
+        const r = await fetchTO(ENDPOINT, { method: "GET" });
+        if (!r.ok) return null;             // 400 => basket doesn't exist yet
+        const body = await r.json();
+        if (body && typeof body.state === "string") return JSON.parse(body.state) || {};
+        return {};                         // basket exists but empty
+      } catch (e) { return null; }            // offline / timeout
+    }
+    async function remotePut() {            // -> true on success
+      try {
+        const r = await fetchTO(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ v: 1, state: JSON.stringify(state) })
+        });
+        return r.ok;
+      } catch (e) { return false; }
+    }
+
+    /* save on every change: write locally now, push to the cloud shortly after */
+    function persist() {
+      writeLocal();
+      if (!SYNC) { setStatus("local"); return; }
+      setDirty(true);
+      setStatus("saving");
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        const ok = await remotePut();
+        setDirty(!ok);
+        setStatus(ok ? "synced" : "offline");
+      }, 600);
+    }
+
+    function applyState() {
+      document.querySelectorAll('.item').forEach(it => {
+        const on = !!state[it.dataset.id];
+        it.classList.toggle('done', on);
+        it.setAttribute('aria-checked', on ? "true" : "false");
+      });
+    }
+
+    function updateProgress() {
+      const all = document.querySelectorAll('.item');
+      let done = 0;
+      all.forEach(it => { if (it.classList.contains('done')) done++; });
+      const tot = all.length;
+      const pct = tot ? Math.round(done / tot * 100) : 0;
+      document.getElementById('fill').style.width = pct + "%";
+      document.getElementById('pdone').textContent = done;
+      document.getElementById('ptot').textContent = tot;
+      document.getElementById('ppct').textContent = pct + "%";
+      document.getElementById('donemsg').classList.toggle('show', done === tot && tot > 0);
+      // per-unit counts
+      document.querySelectorAll('.unit').forEach(u => {
+        const items = u.querySelectorAll('.item');
+        let d = 0; items.forEach(it => { if (it.classList.contains('done')) d++; });
+        const badge = u.querySelector('.ucount');
+        badge.textContent = d + "/" + items.length;
+        badge.classList.toggle('full', d === items.length && items.length > 0);
+      });
+    }
+
+    function toggle(it) {
+      const id = it.dataset.id;
+      state[id] = !state[id];
+      if (!state[id]) delete state[id];
+      it.classList.toggle('done', !!state[id]);
+      it.setAttribute('aria-checked', state[id] ? "true" : "false");
+      updateProgress();
+      persist();
+    }
+
+    /* event delegation: toggle on row, but let ↗ links open */
+    course.addEventListener('click', e => {
+      if (e.target.closest('a')) return;                // any link handles itself
+      const it = e.target.closest('.item');
+      if (it) toggle(it);
+    });
+    course.addEventListener('keydown', e => {
+      if (e.target.closest('a')) return;                // let links handle their own keys
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      const it = e.target.closest('.item');
+      if (it) { e.preventDefault(); toggle(it); }
+    });
+
+    document.getElementById('reset').addEventListener('click', async () => {
+      if (!confirm("Clear all ticks and start over? This clears every device.")) return;
+      state = {};
+      writeLocal();
+      applyState();
+      updateProgress();
+      if (SYNC) {
+        setStatus("saving"); setDirty(true);
+        const ok = await remotePut();
+        setDirty(!ok); setStatus(ok ? "synced" : "offline");
+      } else {
+        setStatus("local");
+      }
+    });
+
+    /* ---------- Init ---------- */
+    (async function init() {
+      // 1) paint instantly from the local cache
+      state = readLocal();
+      applyState();
+      updateProgress();
+
+      if (!SYNC) { setStatus("local"); return; }
+
+      // 2) reconcile with the cloud
+      setStatus("loading");
+
+      if (isDirty()) {
+        // local changes never reached the cloud (e.g. edited offline) -> local wins, push them up
+        const ok = await remotePut();
+        setDirty(!ok);
+        setStatus(ok ? "synced" : "offline");
+        return;
+      }
+
+      const remote = await remoteGet();
+      if (remote === null) {
+        // basket doesn't exist yet, or we're offline -> seed/create it from this device
+        const ok = await remotePut();
+        setDirty(!ok);
+        setStatus(ok ? "synced" : "offline");
+        return;
+      }
+
+      // cloud is the source of truth -> adopt it and refresh the cache
+      state = remote;
+      writeLocal();
+      setDirty(false);
+      applyState();
+      updateProgress();
+      setStatus("synced");
+    })();
+  </script>
+</body>
+
+</html>
